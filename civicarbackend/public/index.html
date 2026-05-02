@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CivicAR — Report City Problems Easily</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET & BASE ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:         #f0f4f8;
+  --bg2:        #e8edf4;
+  --bg3:        #dde4ee;
+  --card:       #ffffff;
+  --card2:      #f8fafc;
+  --border:     rgba(99,130,180,0.18);
+  --border2:    rgba(99,130,180,0.4);
+  --blue:       #2563eb;
+  --blue-light: #dbeafe;
+  --teal:       #0d9488;
+  --teal-light: #ccfbf1;
+  --green:      #16a34a;
+  --green-light:#dcfce7;
+  --amber:      #d97706;
+  --amber-light:#fef3c7;
+  --red:        #dc2626;
+  --red-light:  #fee2e2;
+  --purple:     #7c3aed;
+  --purple-light:#ede9fe;
+  --orange:     #ea580c;
+  --orange-light:#ffedd5;
+  --cyan:       #0891b2;
+  --cyan-light: #cffafe;
+  --text:       #1e293b;
+  --text2:      #334155;
+  --muted:      #64748b;
+  --muted2:     #94a3b8;
+  --shadow:     0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md:  0 4px 12px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.06);
+  --shadow-lg:  0 10px 25px rgba(0,0,0,0.1), 0 4px 8px rgba(0,0,0,0.06);
+  --font-head:  'Baloo 2', sans-serif;
+  --font-body:  'Nunito', sans-serif;
+  --radius:     14px;
+  --radius-lg:  18px;
+  --radius-xl:  24px;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ─── BACKGROUND ─── */
+.bg-pattern {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(99,130,180,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99,130,180,0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+.bg-glow {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(37,99,235,0.06) 0%, transparent 70%);
+}
+
+/* ─── LAYOUT ─── */
+#app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ─── WELCOME BANNER ─── */
+.welcome-banner {
+  background: linear-gradient(135deg, var(--blue) 0%, var(--teal) 100%);
+  color: white; text-align: center; padding: 10px 20px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.3px;
+}
+.welcome-banner span { opacity: 0.85; }
+
+/* ─── HEADER ─── */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(255,255,255,0.95);
+  backdrop-filter: blur(20px);
+  border-bottom: 2px solid var(--border);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+}
+.header-top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 1.5rem; height: 64px;
+}
+.logo {
+  font-family: var(--font-head);
+  font-size: 24px; font-weight: 800;
+  background: linear-gradient(120deg, var(--blue) 0%, var(--teal) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  user-select: none;
+}
+.logo-sub {
+  font-size: 11px; font-weight: 600; color: var(--muted);
+  display: block; -webkit-text-fill-color: var(--muted);
+  letter-spacing: 0.5px; margin-top: -4px;
+}
+
+.header-right { display: flex; align-items: center; gap: 10px; }
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 700; color: var(--green);
+  background: var(--green-light); border: 1.5px solid rgba(22,163,74,0.3);
+  padding: 5px 12px; border-radius: 20px;
+}
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: livePulse 1.8s ease-in-out infinite; }
+@keyframes livePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+.city-tag { 
+  font-size: 12px; font-weight: 700; color: var(--blue); 
+  background: var(--blue-light); padding: 5px 12px; border-radius: 20px; 
+  border: 1.5px solid rgba(37,99,235,0.2); 
+}
+
+/* ─── BOTTOM NAV (Mobile-first big navigation) ─── */
+.nav-bottom {
+  display: flex; gap: 0;
+  background: rgba(255,255,255,0.9);
+  border-top: 2px solid var(--border);
+  overflow-x: auto;
+}
+.nav-btn {
+  flex: 1; min-width: 80px;
+  padding: 12px 8px 10px;
+  border: none; border-bottom: 3px solid transparent;
+  font-family: var(--font-body); font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: all 0.18s; color: var(--muted);
+  background: transparent; text-align: center; letter-spacing: 0.3px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.nav-btn .nav-icon { font-size: 20px; display: block; }
+.nav-btn:hover { color: var(--blue); background: var(--blue-light); }
+.nav-btn.active { color: var(--blue); border-bottom-color: var(--blue); background: var(--blue-light); font-weight: 800; }
+
+/* ─── VIEWS ─── */
+.view { display: none; flex: 1; padding: 1.5rem; animation: viewIn 0.28s ease both; }
+.view.active { display: block; }
+@keyframes viewIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+/* ─── SECTION HEADERS ─── */
+.view-title { 
+  font-family: var(--font-head); font-size: 28px; font-weight: 800; 
+  letter-spacing: -0.5px; margin-bottom: 4px; color: var(--text); 
+}
+.view-sub { font-size: 14px; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.5; }
+
+/* ─── INFO TOOLTIP HELPER ─── */
+.help-tip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--muted2); color: white; font-size: 10px; font-weight: 800;
+  cursor: help; margin-left: 5px; flex-shrink: 0;
+  position: relative;
+}
+.help-tip:hover::after {
+  content: attr(data-tip);
+  position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: white; font-size: 11px; font-weight: 600;
+  padding: 6px 10px; border-radius: 8px; white-space: nowrap; z-index: 999;
+  box-shadow: var(--shadow-md); max-width: 200px; white-space: normal; text-align: center;
+}
+
+/* ─── PANELS ─── */
+.panel {
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg); padding: 1.3rem 1.4rem;
+  box-shadow: var(--shadow);
+}
+.panel-title {
+  font-size: 13px; font-weight: 800; color: var(--text2);
+  letter-spacing: 0.3px; margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 8px;
+}
+.panel-title .ptitle-icon { font-size: 16px; }
+
+/* ─── STAT CARDS ─── */
+.stat-row { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; margin-bottom: 1.4rem; }
+@media(min-width:600px){ .stat-row { grid-template-columns: repeat(4,1fr); } }
+.stat-card {
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 1.1rem 1.2rem;
+  position: relative; overflow: hidden;
+  transition: box-shadow 0.2s, transform 0.2s;
+  box-shadow: var(--shadow); cursor: default;
+}
+.stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: var(--sc, var(--blue));
+}
+.s-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+.s-value {
+  font-family: var(--font-head); font-size: 32px; font-weight: 800;
+  color: var(--sc, var(--blue)); margin: 4px 0 2px; line-height: 1;
+}
+.s-sub { font-size: 12px; color: var(--muted); }
+.s-sub.up { color: var(--green); } .s-sub.dn { color: var(--red); }
+
+/* ─── DASHBOARD GRIDS ─── */
+.dash-grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 14px; }
+@media(min-width:700px){ .dash-grid { grid-template-columns: 1.4fr 1fr; } }
+.dash-grid3 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media(min-width:900px){ .dash-grid3 { grid-template-columns: 1fr 1fr 1fr; } }
+
+/* ─── MAP ─── */
+.ar-map-wrap {
+  height: 218px; border-radius: 10px; overflow: hidden;
+  position: relative; background: #e8edf8; border: 1.5px solid var(--border);
+}
+.ar-map-svg { width: 100%; height: 100%; }
+.ar-map-badge {
+  position: absolute; top: 8px; right: 8px;
+  background: rgba(255,255,255,0.95); border: 1.5px solid rgba(37,99,235,0.3);
+  color: var(--blue); font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: 20px;
+  animation: badgeBlink 2s ease-in-out infinite; box-shadow: var(--shadow);
+}
+@keyframes badgeBlink { 0%,100%{opacity:1} 50%{opacity:0.6} }
+
+/* ─── GRIEVANCE FEED ─── */
+.g-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 0; border-bottom: 1.5px solid var(--bg2);
+  animation: gSlide 0.4s ease both;
+}
+@keyframes gSlide { from{opacity:0;transform:translateX(-6px)} to{opacity:1;transform:translateX(0)} }
+.g-item:last-child { border-bottom: none; padding-bottom: 0; }
+.g-icon {
+  width: 40px; height: 40px; flex-shrink: 0;
+  border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.g-title { font-size: 13px; font-weight: 700; line-height: 1.3; color: var(--text); }
+.g-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ─── TAGS ─── */
+.tag {
+  display: inline-block; padding: 3px 9px; border-radius: 20px;
+  font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-left: 6px;
+}
+.tag-open   { background: var(--amber-light);  color: var(--amber); border: 1.5px solid rgba(217,119,6,0.3); }
+.tag-active { background: var(--blue-light);   color: var(--blue);  border: 1.5px solid rgba(37,99,235,0.3); }
+.tag-done   { background: var(--green-light);  color: var(--green); border: 1.5px solid rgba(22,163,74,0.3); }
+.tag-urgent { background: var(--red-light);    color: var(--red);   border: 1.5px solid rgba(220,38,38,0.3); }
+
+/* ─── PROGRESS ─── */
+.prog-item { margin-bottom: 14px; }
+.prog-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); margin-bottom: 6px; font-weight: 700; }
+.prog-bar { height: 8px; background: var(--bg2); border-radius: 4px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 4px; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); width: 0%; }
+
+/* ─── AI CARD ─── */
+.ai-status {
+  display: flex; align-items: center; gap: 12px;
+  background: linear-gradient(135deg, var(--purple-light), var(--blue-light));
+  border: 1.5px solid rgba(124,58,237,0.2); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 12px;
+}
+.ai-orb {
+  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--purple), var(--blue));
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+  animation: orbGlow 3s ease-in-out infinite;
+}
+@keyframes orbGlow { 0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,0.3)} 50%{box-shadow:0 0 0 12px rgba(124,58,237,0)} }
+
+/* ─── ENGAGEMENT ─── */
+.eng-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.eng-cell {
+  text-align: center; padding: 12px 6px;
+  background: var(--bg2); border-radius: 10px;
+  border: 1.5px solid var(--border);
+}
+.eng-val { font-family: var(--font-head); font-size: 24px; font-weight: 800; line-height: 1; color: var(--blue); }
+.eng-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; font-weight: 700; }
+
+/* ─── ISSUE CATEGORY GRID ─── */
+.issue-cat-grid {
+  display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 1.4rem;
+}
+@media(min-width:500px){ .issue-cat-grid { grid-template-columns: repeat(4,1fr); } }
+.issue-cat-card {
+  background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius);
+  padding: 1rem; text-align: center; cursor: pointer;
+  transition: all 0.2s; box-shadow: var(--shadow);
+  position: relative; overflow: hidden;
+}
+.issue-cat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); border-color: var(--ic-color, var(--blue)); }
+.issue-cat-card::before {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 4px;
+  background: var(--ic-color, var(--blue)); opacity: 0.7;
+}
+.ic-icon { font-size: 28px; margin-bottom: 6px; }
+.ic-label { font-size: 12px; font-weight: 800; color: var(--text2); }
+.ic-count { font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+
+/* ─── REPORT FORM ─── */
+.report-wrap { max-width: 700px; }
+
+/* Step indicator */
+.step-indicator {
+  display: flex; gap: 0; margin-bottom: 1.5rem;
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow);
+}
+.step-item {
+  flex: 1; padding: 12px 8px; text-align: center;
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  background: var(--card2); border-right: 1px solid var(--border);
+  position: relative; transition: all 0.2s;
+}
+.step-item:last-child { border-right: none; }
+.step-item.active { background: var(--blue); color: white; }
+.step-item.done { background: var(--green-light); color: var(--green); }
+.step-num { 
+  display: block; font-size: 18px; font-weight: 900; font-family: var(--font-head);
+  margin-bottom: 2px;
+}
+
+.issue-type-picker { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1rem; }
+@media(min-width:500px){ .issue-type-picker { grid-template-columns: repeat(4,1fr); } }
+.itp-btn {
+  padding: 12px 8px; border-radius: 12px;
+  border: 2px solid var(--border); background: var(--card2);
+  cursor: pointer; text-align: center; transition: all 0.18s;
+  color: var(--muted);
+}
+.itp-btn:hover { border-color: var(--blue); color: var(--text); background: var(--blue-light); transform: translateY(-1px); }
+.itp-btn.selected { border-color: var(--itp-color, var(--blue)); background: var(--itp-bg, var(--blue-light)); color: var(--itp-color, var(--blue)); box-shadow: var(--shadow-md); }
+.itp-icon { font-size: 24px; display: block; margin-bottom: 5px; }
+.itp-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.form-group { margin-bottom: 1.2rem; }
+.form-label {
+  display: flex; align-items: center;
+  font-size: 13px; font-weight: 800; color: var(--text2);
+  margin-bottom: 7px;
+}
+.form-hint { font-size: 12px; color: var(--muted); margin-bottom: 7px; font-weight: 600; }
+.form-control {
+  width: 100%; background: var(--card); border: 2px solid var(--border);
+  color: var(--text); border-radius: var(--radius); padding: 12px 16px;
+  font-size: 15px; font-family: var(--font-body); font-weight: 600;
+  transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+  -webkit-appearance: none; box-shadow: var(--shadow);
+}
+.form-control:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(37,99,235,0.12); }
+.form-control option { background: #fff; color: var(--text); }
+textarea.form-control { resize: vertical; min-height: 100px; }
+
+.form-row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media(min-width:500px){ .form-row { grid-template-columns: 1fr 1fr; } }
+
+.sev-row { display: flex; gap: 10px; }
+.sev-btn {
+  flex: 1; padding: 12px 8px; border-radius: 10px;
+  border: 2px solid var(--border); background: var(--card2);
+  color: var(--muted); font-size: 13px; font-weight: 800;
+  cursor: pointer; transition: all 0.18s; text-align: center;
+}
+.sev-btn:hover { border-color: var(--border2); color: var(--text); transform: translateY(-1px); }
+.sev-low  { background: var(--green-light);  border-color: var(--green);  color: var(--green); }
+.sev-med  { background: var(--amber-light);  border-color: var(--amber);  color: var(--amber); }
+.sev-high { background: var(--red-light);    border-color: var(--red);    color: var(--red); }
+
+.ai-verify {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: var(--blue-light); border: 1.5px solid rgba(37,99,235,0.25);
+  border-radius: 12px; padding: 14px 16px; margin-top: 1rem; font-size: 13px; color: var(--text2);
+  font-weight: 600; line-height: 1.5;
+}
+.ai-verify strong { color: var(--blue); font-weight: 800; }
+
+.submit-btn {
+  width: 100%; margin-top: 1.4rem; padding: 16px;
+  border: none; border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--blue) 0%, var(--teal) 100%);
+  color: white; font-size: 17px; font-weight: 800;
+  font-family: var(--font-body); cursor: pointer;
+  transition: opacity 0.2s, transform 0.12s, box-shadow 0.2s;
+  box-shadow: 0 4px 18px rgba(37,99,235,0.35);
+  letter-spacing: 0.3px;
+}
+.submit-btn:hover { opacity: 0.93; box-shadow: 0 6px 24px rgba(37,99,235,0.45); transform: translateY(-1px); }
+.submit-btn:active { transform: scale(0.985); }
+
+.drop-zone {
+  border: 2.5px dashed var(--border2); border-radius: 12px;
+  padding: 1.6rem; text-align: center; cursor: pointer;
+  color: var(--muted); font-size: 14px; font-weight: 700;
+  background: var(--card2); transition: all 0.2s;
+}
+.drop-zone:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
+
+/* ─── PHOTO UPLOAD ─── */
+.photo-upload-area {
+  border: 2.5px dashed var(--border2); border-radius: 14px;
+  background: var(--card2); transition: all 0.25s; overflow: hidden;
+}
+.photo-upload-area.drag-over { border-color: var(--blue); background: var(--blue-light); }
+.photo-upload-area.has-photos { border-color: var(--green); border-style: solid; }
+.photo-upload-inner { padding: 1.6rem; text-align: center; }
+.photo-upload-icon { font-size: 40px; margin-bottom: 8px; }
+.photo-upload-title { font-size: 16px; font-weight: 800; color: var(--text2); margin-bottom: 4px; }
+.photo-upload-sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; font-weight: 600; }
+.photo-btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.photo-action-btn {
+  padding: 11px 18px; border-radius: 10px; border: 2px solid var(--border2);
+  background: var(--card); color: var(--text2); font-size: 13px; font-weight: 800;
+  cursor: pointer; transition: all 0.18s; font-family: var(--font-body);
+}
+.photo-action-btn.cam:hover { background: var(--blue-light); border-color: var(--blue); color: var(--blue); }
+.photo-action-btn.gal:hover { background: var(--teal-light); border-color: var(--teal); color: var(--teal); }
+.photo-preview-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(88px,1fr));
+  gap: 8px; padding: 12px;
+}
+.photo-preview-item {
+  position: relative; border-radius: 10px; overflow: hidden;
+  aspect-ratio: 1; border: 2px solid var(--border); box-shadow: var(--shadow);
+  background: var(--bg3); cursor: pointer;
+}
+.photo-preview-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-remove-btn {
+  position: absolute; top: 4px; right: 4px; width: 22px; height: 22px;
+  border-radius: 50%; background: rgba(0,0,0,0.65); color: white;
+  border: none; cursor: pointer; font-size: 11px; line-height: 22px; text-align: center;
+}
+.photo-remove-btn:hover { background: #dc2626; }
+.photo-add-more {
+  aspect-ratio: 1; border-radius: 10px; border: 2px dashed var(--border2);
+  background: var(--card2); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; cursor: pointer;
+  color: var(--muted); font-size: 11px; font-weight: 700; gap: 4px;
+  transition: all 0.18s;
+}
+.photo-add-more:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
+.photo-add-more-icon { font-size: 22px; }
+.photo-count-info {
+  font-size: 12px; color: var(--muted); font-weight: 600;
+  margin-top: 6px; padding: 6px 10px; background: var(--green-light);
+  border-radius: 8px; border: 1.5px solid rgba(22,163,74,0.2);
+  display: none;
+}
+.loc-row { display: flex; gap: 8px; align-items: stretch; }
+.loc-row .form-control { flex: 1; }
+.gps-btn {
+  flex-shrink: 0; padding: 0 14px; border-radius: var(--radius);
+  border: 2px solid var(--border2); background: var(--card);
+  color: var(--blue); font-size: 20px; cursor: pointer;
+  transition: all 0.18s; font-family: var(--font-body); line-height: 1;
+}
+.gps-btn:hover { background: var(--blue-light); border-color: var(--blue); }
+.char-counter { float: right; font-size: 11px; color: var(--muted2); font-weight: 600; }
+.char-warn { color: var(--amber) !important; }
+
+.success-wrap { display: none; text-align: center; padding: 3rem 1rem; }
+.success-ring {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: var(--green-light); border: 3px solid var(--green);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; margin: 0 auto 1rem;
+  animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes popIn { from{transform:scale(0)} to{transform:scale(1)} }
+.ticket-id {
+  font-family: var(--font-head); font-size: 36px; font-weight: 900;
+  color: var(--green); letter-spacing: -1px; margin: 0.5rem 0;
+}
+.back-btn {
+  margin-top: 1rem; padding: 11px 26px; border-radius: 10px;
+  border: 2px solid var(--border); background: var(--card);
+  color: var(--blue); font-size: 14px; font-weight: 800;
+  font-family: var(--font-body); cursor: pointer; transition: all 0.18s;
+}
+.back-btn:hover { background: var(--blue-light); border-color: var(--blue); }
+
+/* ─── MY COMPLAINTS / TRACKER ─── */
+.tracker-filter { display: flex; gap: 8px; margin-bottom: 1.2rem; flex-wrap: wrap; }
+.filter-btn {
+  padding: 8px 18px; border-radius: 20px; border: 2px solid var(--border);
+  background: var(--card); color: var(--muted); font-size: 13px; font-weight: 800;
+  cursor: pointer; transition: all 0.18s;
+}
+.filter-btn:hover, .filter-btn.active { background: var(--blue); border-color: var(--blue); color: white; }
+
+.complaint-card {
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 1.1rem 1.3rem;
+  margin-bottom: 12px; box-shadow: var(--shadow);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.complaint-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.complaint-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.complaint-title { font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.3; }
+.complaint-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+.complaint-timeline { display: flex; gap: 0; margin-top: 14px; }
+.tl-step { flex: 1; text-align: center; position: relative; }
+.tl-step::before {
+  content: ''; position: absolute; top: 11px; left: 50%; right: -50%;
+  height: 2px; background: var(--bg3); z-index: 0;
+}
+.tl-step:last-child::before { display: none; }
+.tl-dot {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--bg3); border: 2px solid var(--muted2);
+  margin: 0 auto 5px; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; position: relative; z-index: 1; font-weight: 800;
+}
+.tl-dot.done { background: var(--green); border-color: var(--green); color: white; }
+.tl-dot.active { background: var(--blue); border-color: var(--blue); color: white; animation: dotPulse 1.5s ease-in-out infinite; }
+@keyframes dotPulse { 0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,0.3)} 50%{box-shadow:0 0 0 8px rgba(37,99,235,0)} }
+.tl-label { font-size: 10px; color: var(--muted); font-weight: 700; }
+
+/* ─── PROJECTS VIEW ─── */
+.proj-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.4rem; gap: 1rem; flex-wrap: wrap; }
+.budget-pill {
+  font-size: 13px; font-weight: 800; color: var(--blue);
+  background: var(--blue-light); border: 1.5px solid rgba(37,99,235,0.3);
+  padding: 7px 16px; border-radius: 20px;
+}
+.proj-card {
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg); padding: 1.3rem 1.4rem;
+  margin-bottom: 12px; cursor: pointer;
+  transition: box-shadow 0.2s, transform 0.2s, border-color 0.2s;
+  position: relative; overflow: hidden; box-shadow: var(--shadow);
+}
+.proj-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); border-color: var(--border2); }
+.proj-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+  background: var(--pc, var(--blue));
+}
+.proj-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.proj-name { font-size: 15px; font-weight: 800; line-height: 1.3; color: var(--text); }
+.proj-type { font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 600; }
+.proj-budget-wrap { text-align: right; flex-shrink: 0; }
+.proj-amount { font-family: var(--font-head); font-size: 22px; font-weight: 800; color: var(--pc, var(--blue)); }
+.proj-amount-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+.proj-bar-wrap { margin-top: 12px; }
+.proj-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; font-weight: 700; }
+.proj-bar { height: 8px; background: var(--bg2); border-radius: 4px; }
+.proj-fill { height: 100%; border-radius: 4px; background: var(--pc, var(--blue)); }
+.proj-meta { display: flex; gap: 1rem; margin-top: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; align-items: center; font-weight: 600; }
+.ar-btn {
+  padding: 5px 14px; border-radius: 8px;
+  border: 2px solid var(--blue); color: var(--blue);
+  background: var(--blue-light); font-size: 12px; font-weight: 800;
+  cursor: pointer; transition: all 0.18s; margin-left: auto;
+}
+.ar-btn:hover { background: var(--blue); color: white; }
+
+/* ─── ALERTS PANEL ─── */
+.alert-card {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  margin-bottom: 10px; box-shadow: var(--shadow);
+  border-left: 5px solid var(--ac, var(--blue));
+}
+.alert-card .al-icon { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+.al-title { font-size: 14px; font-weight: 800; color: var(--text); }
+.al-desc { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.5; font-weight: 600; }
+.al-time { font-size: 11px; color: var(--muted2); font-weight: 700; margin-top: 5px; }
+
+/* ─── ALERTS GRID ─── */
+.alerts-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media(min-width:700px){ .alerts-grid { grid-template-columns: 1.5fr 1fr; } }
+
+/* ─── HELPLINES PANEL ─── */
+.helpline-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.helpline-card {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card2); border: 1.5px solid var(--border);
+  border-radius: var(--radius); padding: 12px;
+  cursor: pointer; transition: all 0.18s; box-shadow: var(--shadow);
+}
+.helpline-card:hover { box-shadow: var(--shadow-md); border-color: var(--blue); transform: translateY(-1px); }
+.hl-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.hl-name { font-size: 12px; font-weight: 800; color: var(--text); }
+.hl-num { font-size: 16px; font-weight: 900; color: var(--blue); font-family: var(--font-head); }
+.hl-tap { font-size: 10px; color: var(--muted); font-weight: 700; }
+
+.helplines-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media(min-width:700px){ .helplines-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ─── QUICK ACTION BUTTONS (Dashboard) ─── */
+.quick-actions {
+  display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 1.4rem;
+}
+@media(min-width:600px){ .quick-actions { grid-template-columns: repeat(4,1fr); } }
+.qa-btn {
+  padding: 16px 12px; border-radius: 14px; border: 2px solid var(--border);
+  background: var(--card); cursor: pointer; text-align: center;
+  transition: all 0.2s; box-shadow: var(--shadow); font-family: var(--font-body);
+}
+.qa-btn:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.qa-icon { font-size: 28px; display: block; margin-bottom: 6px; }
+.qa-label { font-size: 12px; font-weight: 800; color: var(--text2); }
+.qa-desc { font-size: 11px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+
+/* ─── HOW IT WORKS banner ─── */
+.how-banner {
+  background: linear-gradient(135deg, #eff6ff, #f0fdf4);
+  border: 1.5px solid rgba(37,99,235,0.15);
+  border-radius: var(--radius-lg); padding: 1.3rem 1.4rem;
+  margin-bottom: 1.4rem;
+}
+.how-steps { display: flex; gap: 0; flex-wrap: wrap; margin-top: 10px; }
+.how-step { flex: 1; min-width: 130px; display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; }
+.how-num {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  background: var(--blue); color: white; font-weight: 900; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.how-text { font-size: 12px; font-weight: 700; color: var(--text2); line-height: 1.4; }
+.how-text span { display: block; color: var(--muted); font-weight: 600; font-size: 11px; }
+
+/* ─── TOAST ─── */
+.toast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(100px);
+  background: var(--text); color: white; padding: 12px 20px; border-radius: 12px;
+  font-size: 14px; font-weight: 700; z-index: 9999;
+  box-shadow: var(--shadow-lg); transition: transform 0.3s ease;
+  max-width: 90vw; text-align: center;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ─── WHATSAPP FLOAT ─── */
+.wa-float {
+  position: fixed; bottom: 80px; right: 20px; z-index: 500;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: #25d366; color: white; border: none;
+  font-size: 26px; cursor: pointer; box-shadow: var(--shadow-lg);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.2s; animation: waFloat 3s ease-in-out infinite;
+}
+.wa-float:hover { transform: scale(1.1); }
+@keyframes waFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+.wa-label {
+  position: fixed; bottom: 138px; right: 14px; z-index: 500;
+  background: var(--text); color: white; font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: 8px; white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ─── AR VIEW ─── */
+.ar-hud {
+  border-radius: var(--radius-lg); overflow: hidden;
+  height: 380px; position: relative; background: #dde8f5;
+  border: 1.5px solid var(--border); box-shadow: var(--shadow-lg);
+}
+.ar-hud-svg { width: 100%; height: 100%; display: block; }
+.ar-corner-bracket { position: absolute; width: 22px; height: 22px; border-color: var(--blue); border-style: solid; opacity: 0.5; }
+.ar-corner-bracket.tl { top: 10px; left: 10px; border-width: 2px 0 0 2px; }
+.ar-corner-bracket.tr { top: 10px; right: 10px; border-width: 2px 2px 0 0; }
+.ar-corner-bracket.bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; }
+.ar-corner-bracket.br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; }
+
+.ar-layer-controls {
+  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 6px;
+}
+.ar-layer-btn {
+  padding: 8px 18px; border-radius: 20px;
+  border: 2px solid rgba(37,99,235,0.3); background: rgba(255,255,255,0.9);
+  color: var(--muted); font-size: 12px; font-weight: 800;
+  cursor: pointer; backdrop-filter: blur(10px); transition: all 0.18s;
+}
+.ar-layer-btn:hover { border-color: var(--blue); color: var(--text); }
+.ar-layer-btn.on { background: var(--blue); border-color: var(--blue); color: white; }
+
+.ar-legend { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 12px; }
+.ar-leg-card {
+  background: var(--card); border: 1.5px solid var(--border);
+  border-radius: 10px; padding: 12px 14px; font-size: 12px; box-shadow: var(--shadow);
+}
+.ar-leg-title { font-weight: 800; margin-bottom: 3px; font-size: 13px; }
+.ar-leg-desc { color: var(--muted); font-size: 12px; line-height: 1.4; font-weight: 600; }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:480px){
+  .view { padding: 1rem; }
+  .view-title { font-size: 22px; }
+  .stat-row { gap: 8px; }
+  .ar-legend { grid-template-columns: 1fr 1fr; }
+  .helpline-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ─── CHATBOT ─── */
+#chatbot-fab {
+  position: fixed; bottom: 84px; left: 20px; z-index: 900;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--purple) 0%, var(--blue) 100%);
+  color: white; border: none; font-size: 26px; cursor: pointer;
+  box-shadow: 0 4px 20px rgba(124,58,237,0.45);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+  animation: chatPulse 3s ease-in-out infinite;
+}
+#chatbot-fab:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(124,58,237,0.55); }
+@keyframes chatPulse { 0%,100%{box-shadow:0 4px 20px rgba(124,58,237,0.45)} 50%{box-shadow:0 4px 30px rgba(124,58,237,0.7)} }
+
+#chatbot-label {
+  position: fixed; bottom: 146px; left: 14px; z-index: 900;
+  background: var(--text); color: white; font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: 8px; white-space: nowrap;
+  pointer-events: none;
+}
+
+#chatbot-window {
+  position: fixed; bottom: 84px; left: 14px; z-index: 1000;
+  width: min(380px, calc(100vw - 28px));
+  height: min(520px, calc(100vh - 140px));
+  background: var(--card); border-radius: var(--radius-xl);
+  border: 2px solid rgba(124,58,237,0.25);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.18), 0 4px 16px rgba(124,58,237,0.15);
+  display: none; flex-direction: column; overflow: hidden;
+  animation: chatOpen 0.25s cubic-bezier(0.34,1.56,0.64,1);
+}
+#chatbot-window.open { display: flex; }
+@keyframes chatOpen { from{opacity:0;transform:scale(0.85) translateY(20px)} to{opacity:1;transform:scale(1) translateY(0)} }
+
+#chat-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, var(--purple) 0%, var(--blue) 100%);
+  color: white; flex-shrink: 0;
+}
+.chat-avatar {
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(255,255,255,0.2); font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px solid rgba(255,255,255,0.35);
+}
+.chat-header-info { flex: 1; }
+.chat-header-name { font-size: 15px; font-weight: 800; letter-spacing: 0.2px; }
+.chat-header-status { font-size: 11px; opacity: 0.85; font-weight: 600; }
+#chat-close {
+  background: rgba(255,255,255,0.18); border: none; color: white;
+  width: 30px; height: 30px; border-radius: 50%; font-size: 16px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+#chat-close:hover { background: rgba(255,255,255,0.3); }
+
+#chat-messages {
+  flex: 1; overflow-y: auto; padding: 14px 14px 8px;
+  display: flex; flex-direction: column; gap: 10px;
+  scroll-behavior: smooth;
+}
+#chat-messages::-webkit-scrollbar { width: 4px; }
+#chat-messages::-webkit-scrollbar-track { background: transparent; }
+#chat-messages::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 4px; }
+
+.chat-msg {
+  display: flex; gap: 8px; align-items: flex-end;
+  animation: msgIn 0.22s ease both;
+}
+@keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.chat-msg.user { flex-direction: row-reverse; }
+.msg-avatar {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  font-size: 14px; display: flex; align-items: center; justify-content: center;
+  background: var(--blue-light); border: 1.5px solid rgba(37,99,235,0.2);
+}
+.chat-msg.bot .msg-avatar { background: var(--purple-light); border-color: rgba(124,58,237,0.2); }
+.msg-bubble {
+  max-width: 82%; padding: 10px 14px; border-radius: 16px;
+  font-size: 13.5px; font-weight: 600; line-height: 1.55; color: var(--text);
+  background: var(--bg2); border: 1.5px solid var(--border);
+}
+.chat-msg.user .msg-bubble {
+  background: linear-gradient(135deg, var(--blue) 0%, #1d4ed8 100%);
+  color: white; border-color: transparent;
+  border-bottom-right-radius: 4px;
+}
+.chat-msg.bot .msg-bubble { border-bottom-left-radius: 4px; }
+
+.typing-indicator {
+  display: flex; gap: 4px; align-items: center; padding: 10px 14px;
+}
+.typing-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--muted2);
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingBounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+
+.chat-quick-replies {
+  display: flex; gap: 6px; flex-wrap: wrap; padding: 0 14px 8px;
+}
+.qr-btn {
+  padding: 6px 12px; border-radius: 16px;
+  border: 1.5px solid rgba(124,58,237,0.35); background: var(--purple-light);
+  color: var(--purple); font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.15s; font-family: var(--font-body);
+  white-space: nowrap;
+}
+.qr-btn:hover { background: var(--purple); color: white; border-color: var(--purple); }
+
+#chat-input-row {
+  display: flex; gap: 8px; padding: 10px 14px 14px; flex-shrink: 0;
+  border-top: 1.5px solid var(--border); background: var(--card);
+}
+#chat-input {
+  flex: 1; background: var(--bg2); border: 2px solid var(--border);
+  color: var(--text); border-radius: 20px; padding: 10px 16px;
+  font-size: 14px; font-family: var(--font-body); font-weight: 600;
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  resize: none; line-height: 1.4; max-height: 80px;
+}
+#chat-input:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+#chat-send {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--purple) 0%, var(--blue) 100%);
+  border: none; color: white; font-size: 18px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 2px 10px rgba(124,58,237,0.4); align-self: flex-end;
+}
+#chat-send:hover { transform: scale(1.1); box-shadow: 0 4px 16px rgba(124,58,237,0.5); }
+#chat-send:disabled { opacity: 0.5; transform: none; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+<div class="bg-glow"></div>
+
+<!-- WhatsApp Float -->
+<div class="wa-label">+91 98765 43210</div>
+<button class="wa-float" onclick="fakeWA()" title="Chat on WhatsApp: +91 98765 43210">💬</button>
+
+<!-- CivicAR AI Chatbot -->
+<div id="chatbot-label">🤖 AI Assistant</div>
+<button id="chatbot-fab" onclick="toggleChat()" title="Chat with CivicAR AI">🤖</button>
+
+<div id="chatbot-window">
+  <div id="chat-header">
+    <div class="chat-avatar">🏙️</div>
+    <div class="chat-header-info">
+      <div class="chat-header-name">CivicAR Assistant</div>
+      <div class="chat-header-status">🟢 Online · AI-powered civic helper</div>
+    </div>
+    <button id="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div id="chat-messages"></div>
+  <div class="chat-quick-replies" id="quick-replies"></div>
+  <div id="chat-input-row">
+    <textarea id="chat-input" placeholder="Ask anything about civic issues…" rows="1" onkeydown="chatKeydown(event)" oninput="autoResizeInput(this)"></textarea>
+    <button id="chat-send" onclick="sendChatMessage()">➤</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<div id="app">
+
+  <!-- Welcome Banner -->
+  <div class="welcome-banner">
+    🏙️ Welcome! Report city problems in just 3 easy steps · <span>Your city works better when YOU speak up!</span>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-top">
+      <div>
+        <div class="logo">🏙️ CivicAR</div>
+        <span class="logo-sub">Your City · Your Voice · Your Rights</span>
+      </div>
+      <div class="header-right">
+        <div class="live-badge"><div class="live-dot"></div> Live</div>
+        <div class="city-tag" id="city-tag">📍 Detecting...</div>
+      </div>
+    </div>
+    <!-- Navigation Tabs -->
+    <nav class="nav-bottom">
+      <button class="nav-btn active" onclick="goView('dashboard',this)">
+        <span class="nav-icon">🏠</span>Home
+      </button>
+      <button class="nav-btn" onclick="goView('report',this)">
+        <span class="nav-icon">📢</span>Report
+      </button>
+      <button class="nav-btn" onclick="goView('tracker',this)">
+        <span class="nav-icon">🔍</span>My Issues
+      </button>
+      <button class="nav-btn" onclick="goView('projects',this)">
+        <span class="nav-icon">🏗️</span>Projects
+      </button>
+      <button class="nav-btn" onclick="goView('alerts',this)">
+        <span class="nav-icon">🔔</span>Alerts
+      </button>
+      <button class="nav-btn" onclick="goView('helplines',this)">
+        <span class="nav-icon">📞</span>Helplines
+      </button>
+    </nav>
+  </header>
+
+  <!-- ═══════ DASHBOARD ═══════ -->
+  <div class="view active" id="view-dashboard">
+
+    <!-- How it works -->
+    <div class="how-banner">
+      <div class="panel-title"><span class="ptitle-icon">💡</span> How to use CivicAR — It's simple!</div>
+      <div class="how-steps">
+        <div class="how-step">
+          <div class="how-num">1</div>
+          <div class="how-text">Tap <strong>"Report"</strong><span>See a problem? Tell us!</span></div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">2</div>
+          <div class="how-text">Fill the form<span>Choose issue type & location</span></div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">3</div>
+          <div class="how-text">We handle it!<span>AI routes to right dept.</span></div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">4</div>
+          <div class="how-text">Track progress<span>Check "My Issues" tab</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="panel-title" style="margin-bottom:0.8rem"><span class="ptitle-icon">⚡</span> Quick Actions</div>
+    <div class="quick-actions">
+      <button class="qa-btn" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])" style="border-color:rgba(220,38,38,0.3);background:var(--red-light)">
+        <span class="qa-icon">🕳️</span>
+        <div class="qa-label">Pothole</div>
+        <div class="qa-desc">Road damage</div>
+      </button>
+      <button class="qa-btn" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])" style="border-color:rgba(217,119,6,0.3);background:var(--amber-light)">
+        <span class="qa-icon">💡</span>
+        <div class="qa-label">Street Light</div>
+        <div class="qa-desc">Broken / not working</div>
+      </button>
+      <button class="qa-btn" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])" style="border-color:rgba(8,145,178,0.3);background:var(--cyan-light)">
+        <span class="qa-icon">💧</span>
+        <div class="qa-label">Water Problem</div>
+        <div class="qa-desc">No water / leakage</div>
+      </button>
+      <button class="qa-btn" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])" style="border-color:rgba(22,163,74,0.3);background:var(--green-light)">
+        <span class="qa-icon">🗑️</span>
+        <div class="qa-label">Garbage</div>
+        <div class="qa-desc">Overflowing bins</div>
+      </button>
+    </div>
+
+    <!-- Issue Categories -->
+    <div class="panel-title" style="margin-bottom:0.8rem"><span class="ptitle-icon">📊</span> Issues by Category (Today)</div>
+    <div class="issue-cat-grid">
+      <div class="issue-cat-card" style="--ic-color:var(--red)" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])">
+        <div class="ic-icon">🕳️</div>
+        <div class="ic-label">Potholes</div>
+        <div class="ic-count">48 open</div>
+      </div>
+      <div class="issue-cat-card" style="--ic-color:var(--amber)" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])">
+        <div class="ic-icon">💡</div>
+        <div class="ic-label">Street Lights</div>
+        <div class="ic-count">31 open</div>
+      </div>
+      <div class="issue-cat-card" style="--ic-color:var(--teal)" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])">
+        <div class="ic-icon">🚽</div>
+        <div class="ic-label">Sewage</div>
+        <div class="ic-count">19 open</div>
+      </div>
+      <div class="issue-cat-card" style="--ic-color:var(--cyan)" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])">
+        <div class="ic-icon">🌊</div>
+        <div class="ic-label">Water Logging</div>
+        <div class="ic-count">27 open</div>
+      </div>
+      <div class="issue-cat-card" style="--ic-color:var(--green)" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])">
+        <div class="ic-icon">🗑️</div>
+        <div class="ic-label">Garbage</div>
+        <div class="ic-count">14 open</div>
+      </div>
+      <div class="issue-cat-card" style="--ic-color:var(--blue)" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])">
+        <div class="ic-icon">💧</div>
+        <div class="ic-label">Water Supply</div>
+        <div class="ic-count">22 open</div>
+      </div>
+      <div class="issue-cat-card" style="--ic-color:var(--orange)" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])">
+        <div class="ic-icon">⚡</div>
+        <div class="ic-label">Electricity</div>
+        <div class="ic-count">17 open</div>
+      </div>
+      <div class="issue-cat-card" style="--ic-color:var(--muted)" onclick="goView('report',document.querySelectorAll('.nav-btn')[1])">
+        <div class="ic-icon">📋</div>
+        <div class="ic-label">Other Issues</div>
+        <div class="ic-count">26 open</div>
+      </div>
+    </div>
+
+    <!-- Stat Row -->
+    <div class="stat-row">
+      <div class="stat-card" style="--sc:var(--red)">
+        <div class="s-label">⚠️ Open Problems</div>
+        <div class="s-value" id="s1">0</div>
+        <div class="s-sub dn">▲ 12 new today</div>
+      </div>
+      <div class="stat-card" style="--sc:var(--amber)">
+        <div class="s-label">🔧 Being Fixed</div>
+        <div class="s-value" id="s2">0</div>
+        <div class="s-sub up">↓ 6 resolved today</div>
+      </div>
+      <div class="stat-card" style="--sc:var(--green)">
+        <div class="s-label">✅ Resolved (7 days)</div>
+        <div class="s-value" id="s3">0</div>
+        <div class="s-sub up">▲ 23% this week</div>
+      </div>
+      <div class="stat-card" style="--sc:var(--blue)">
+        <div class="s-label">⏱️ Avg Response</div>
+        <div class="s-value" id="s4">0<span style="font-size:18px">h</span></div>
+        <div class="s-sub up">↓ from 72h baseline</div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <!-- MAP -->
+      <div class="panel">
+        <div class="panel-title"><span class="ptitle-icon">🗺️</span> Live City Map — <span id="map-city-name">Your City</span></div>
+        <div class="ar-map-wrap">
+          <svg class="ar-map-svg" viewBox="0 0 500 218" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="cityGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#2563eb" stop-opacity="0.07"/>
+                <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="500" height="218" fill="#dde8f5"/>
+            <rect width="500" height="218" fill="url(#cityGlow)"/>
+            <pattern id="dots" x="0" y="0" width="22" height="22" patternUnits="userSpaceOnUse">
+              <circle cx="11" cy="11" r="0.8" fill="rgba(37,99,235,0.15)"/>
+            </pattern>
+            <rect width="500" height="218" fill="url(#dots)"/>
+            <rect x="0" y="99" width="500" height="20" fill="rgba(37,99,235,0.08)"/>
+            <rect x="240" y="0" width="20" height="218" fill="rgba(37,99,235,0.08)"/>
+            <line x1="0" y1="109" x2="500" y2="109" stroke="rgba(37,99,235,0.3)" stroke-width="1" stroke-dasharray="10 7"/>
+            <line x1="250" y1="0" x2="250" y2="218" stroke="rgba(37,99,235,0.3)" stroke-width="1" stroke-dasharray="10 7"/>
+            <line x1="0" y1="55" x2="500" y2="55" stroke="rgba(37,99,235,0.12)" stroke-width="0.8"/>
+            <line x1="0" y1="163" x2="500" y2="163" stroke="rgba(37,99,235,0.12)" stroke-width="0.8"/>
+            <line x1="130" y1="0" x2="130" y2="218" stroke="rgba(37,99,235,0.12)" stroke-width="0.8"/>
+            <line x1="370" y1="0" x2="370" y2="218" stroke="rgba(37,99,235,0.12)" stroke-width="0.8"/>
+            <rect x="20" y="10" width="95" height="32" rx="3" fill="rgba(37,99,235,0.05)" stroke="rgba(37,99,235,0.15)" stroke-width="0.6"/>
+            <rect x="145" y="10" width="80" height="32" rx="3" fill="rgba(37,99,235,0.05)" stroke="rgba(37,99,235,0.15)" stroke-width="0.6"/>
+            <rect x="270" y="10" width="80" height="32" rx="3" fill="rgba(37,99,235,0.05)" stroke="rgba(37,99,235,0.15)" stroke-width="0.6"/>
+            <rect x="390" y="10" width="95" height="32" rx="3" fill="rgba(37,99,235,0.05)" stroke="rgba(37,99,235,0.15)" stroke-width="0.6"/>
+            <rect x="20" y="130" width="95" height="70" rx="3" fill="rgba(37,99,235,0.05)" stroke="rgba(37,99,235,0.15)" stroke-width="0.6"/>
+            <rect x="145" y="130" width="80" height="70" rx="3" fill="rgba(37,99,235,0.05)" stroke="rgba(37,99,235,0.15)" stroke-width="0.6"/>
+            <rect x="270" y="130" width="80" height="70" rx="3" fill="rgba(37,99,235,0.05)" stroke="rgba(37,99,235,0.15)" stroke-width="0.6"/>
+            <rect x="390" y="130" width="95" height="70" rx="3" fill="rgba(37,99,235,0.05)" stroke="rgba(37,99,235,0.15)" stroke-width="0.6"/>
+            <circle cx="90" cy="109" r="9" fill="rgba(220,38,38,0.18)" stroke="#dc2626" stroke-width="1.5"/>
+            <text x="90" y="113" text-anchor="middle" fill="#dc2626" font-size="9" font-family="sans-serif">!</text>
+            <circle cx="190" cy="55" r="8" fill="rgba(217,119,6,0.18)" stroke="#d97706" stroke-width="1.5"/>
+            <text x="190" y="59" text-anchor="middle" fill="#d97706" font-size="9" font-family="sans-serif">💡</text>
+            <circle cx="380" cy="163" r="9" fill="rgba(8,145,178,0.18)" stroke="#0891b2" stroke-width="1.5"/>
+            <text x="380" y="167" text-anchor="middle" fill="#0891b2" font-size="9" font-family="sans-serif">🌊</text>
+            <circle cx="310" cy="109" r="8" fill="rgba(22,163,74,0.18)" stroke="#16a34a" stroke-width="1.5"/>
+            <text x="310" y="113" text-anchor="middle" fill="#16a34a" font-size="9" font-family="sans-serif">!</text>
+            <circle cx="60" cy="163" r="8" fill="rgba(234,88,12,0.18)" stroke="#ea580c" stroke-width="1.5"/>
+            <text x="60" y="167" text-anchor="middle" fill="#ea580c" font-size="9" font-family="sans-serif">⚡</text>
+            <circle cx="440" cy="55" r="7" fill="rgba(124,58,237,0.18)" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="440" y="59" text-anchor="middle" fill="#7c3aed" font-size="9" font-family="sans-serif">🗑</text>
+            <circle cx="250" cy="109" r="5" fill="var(--blue)"/>
+            <circle cx="250" cy="109" r="5" fill="var(--blue)">
+              <animate attributeName="r" values="5;20" dur="2.2s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="0.8;0" dur="2.2s" repeatCount="indefinite"/>
+            </circle>
+          </svg>
+          <div class="ar-map-badge">● You are here</div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;font-weight:600;text-align:center">
+          🔴 Pothole &nbsp;💡 Street Light &nbsp;🌊 Water Logging &nbsp;⚡ Power &nbsp;🗑️ Garbage
+        </div>
+      </div>
+
+      <!-- LIVE FEED -->
+      <div class="panel">
+        <div class="panel-title"><span class="ptitle-icon">📡</span> Live Issue Feed — What's happening now</div>
+        <div id="live-feed">
+          <div class="g-item" style="animation-delay:.0s">
+            <div class="g-icon" style="background:var(--red-light)">🕳️</div>
+            <div>
+              <div class="g-title">Deep pothole — MG Road Junction <span class="tag tag-active">Being Fixed</span></div>
+              <div class="g-meta">AI verified · 2 hours ago · Sector 4</div>
+            </div>
+          </div>
+          <div class="g-item" style="animation-delay:.09s">
+            <div class="g-icon" style="background:var(--amber-light)">💡</div>
+            <div>
+              <div class="g-title">Street light out — Civil Lines <span class="tag tag-open">Waiting</span></div>
+              <div class="g-meta">Just reported · 5 hours ago · Sector 2</div>
+            </div>
+          </div>
+          <div class="g-item" style="animation-delay:.18s">
+            <div class="g-icon" style="background:var(--cyan-light)">🌊</div>
+            <div>
+              <div class="g-title">Water logging — Aliganj Junction <span class="tag tag-urgent">Urgent!</span></div>
+              <div class="g-meta">AI verified · 3 hours ago · Zone B</div>
+            </div>
+          </div>
+          <div class="g-item" style="animation-delay:.27s">
+            <div class="g-icon" style="background:var(--green-light)">🗑️</div>
+            <div>
+              <div class="g-title">Garbage overflow — Chowk Area <span class="tag tag-done">Resolved ✓</span></div>
+              <div class="g-meta">Fixed in 19 hours · Yesterday</div>
+            </div>
+          </div>
+          <div class="g-item" style="animation-delay:.36s">
+            <div class="g-icon" style="background:var(--blue-light)">🚽</div>
+            <div>
+              <div class="g-title">Sewage blockage — Hazratganj <span class="tag tag-open">Waiting</span></div>
+              <div class="g-meta">New report · 12 hours ago · Zone A</div>
+            </div>
+          </div>
+          <div class="g-item" style="animation-delay:.45s">
+            <div class="g-icon" style="background:var(--orange-light)">⚡</div>
+            <div>
+              <div class="g-title">Power cut — Gomti Nagar Ext. <span class="tag tag-active">Being Fixed</span></div>
+              <div class="g-meta">AI verified · 1 hour ago · Sector 6</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dash-grid3">
+      <!-- FUND UTILIZATION -->
+      <div class="panel">
+        <div class="panel-title"><span class="ptitle-icon">💰</span> Where Your Tax Money Goes</div>
+        <div class="prog-item">
+          <div class="prog-label"><span>🛣️ Road Repair</span><span style="color:var(--green)">87%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="background:var(--green)" data-target="87"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-label"><span>💧 Water Supply</span><span style="color:var(--blue)">72%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="background:var(--blue)" data-target="72"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-label"><span>💡 Street Lighting</span><span style="color:var(--amber)">54%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="background:var(--amber)" data-target="54"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-label"><span>🚽 Sewage Network</span><span style="color:var(--cyan)">61%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="background:var(--cyan)" data-target="61"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-label"><span>🌊 Drainage Works</span><span style="color:var(--orange)">43%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="background:var(--orange)" data-target="43"></div></div>
+        </div>
+      </div>
+
+      <!-- AI STATUS -->
+      <div class="panel">
+        <div class="panel-title"><span class="ptitle-icon">🤖</span> AI Helper Status</div>
+        <div class="ai-status">
+          <div class="ai-orb">🤖</div>
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--text)">CivicAI is Active</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;font-weight:600"><strong style="color:var(--purple)" id="ai-count">0</strong> issues auto-checked today</div>
+          </div>
+        </div>
+        <div class="prog-item" style="margin-top:8px">
+          <div class="prog-label"><span>🎯 Accuracy</span><span style="color:var(--green)">94.2%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="background:var(--green)" data-target="94"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-label"><span>🔁 Duplicate Detection</span><span style="color:var(--blue)">89%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="background:var(--blue)" data-target="89"></div></div>
+        </div>
+        <div class="prog-item">
+          <div class="prog-label"><span>📷 Photo Verification</span><span style="color:var(--teal)">78%</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="background:var(--teal)" data-target="78"></div></div>
+        </div>
+      </div>
+
+      <!-- ENGAGEMENT -->
+      <div class="panel">
+        <div class="panel-title"><span class="ptitle-icon">👥</span> Citizen Participation</div>
+        <div class="eng-grid">
+          <div class="eng-cell">
+            <div class="eng-val" style="color:var(--blue)">4.2K</div>
+            <div class="eng-lbl">Active Users</div>
+          </div>
+          <div class="eng-cell">
+            <div class="eng-val" style="color:var(--green)">92%</div>
+            <div class="eng-lbl">Satisfaction</div>
+          </div>
+          <div class="eng-cell">
+            <div class="eng-val" style="color:var(--amber)">318</div>
+            <div class="eng-lbl">Reports Today</div>
+          </div>
+          <div class="eng-cell">
+            <div class="eng-val" style="color:var(--purple)">71%</div>
+            <div class="eng-lbl">Reply in &lt;24h</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;padding:12px;background:var(--green-light);border-radius:10px;border:1.5px solid rgba(22,163,74,0.25)">
+          <div style="font-size:13px;font-weight:800;color:var(--green)">🏆 Best Ward: Gomti Nagar</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;font-weight:600">Fastest fix time this week — just 8.4 hours!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ REPORT ISSUE ═══════ -->
+  <div class="view" id="view-report">
+    <div class="report-wrap">
+      <div class="view-title">📢 Report a Problem</div>
+      <div class="view-sub">It only takes 2 minutes! Choose the problem type, tell us where it is, and hit Submit. We'll take it from there.</div>
+
+      <!-- Step Indicator -->
+      <div class="step-indicator">
+        <div class="step-item active" id="step1"><span class="step-num">①</span>Pick Problem</div>
+        <div class="step-item" id="step2"><span class="step-num">②</span>Where Is It?</div>
+        <div class="step-item" id="step3"><span class="step-num">③</span>Add Details</div>
+        <div class="step-item" id="step4"><span class="step-num">④</span>Submit!</div>
+      </div>
+
+      <div id="form-body">
+        <div class="panel" style="margin-bottom:1rem">
+          <div class="panel-title"><span class="ptitle-icon">❓</span> Step 1 — What is the problem? <span class="help-tip" data-tip="Tap the picture that best describes the problem you see.">?</span></div>
+          <div class="issue-type-picker" id="issue-type-picker">
+            <div class="itp-btn" onclick="selectIssueType(this,'pothole','var(--red)','var(--red-light)')" data-val="pothole">
+              <span class="itp-icon">🕳️</span><span class="itp-label">Pothole</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'streetlight','var(--amber)','var(--amber-light)')" data-val="streetlight">
+              <span class="itp-icon">💡</span><span class="itp-label">Street Light</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'sewage','var(--teal)','var(--teal-light)')" data-val="sewage">
+              <span class="itp-icon">🚽</span><span class="itp-label">Sewage</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'waterlogging','var(--cyan)','var(--cyan-light)')" data-val="waterlogging">
+              <span class="itp-icon">🌊</span><span class="itp-label">Water Logging</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'garbage','var(--green)','var(--green-light)')" data-val="garbage">
+              <span class="itp-icon">🗑️</span><span class="itp-label">Garbage</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'water_supply','var(--blue)','var(--blue-light)')" data-val="water_supply">
+              <span class="itp-icon">💧</span><span class="itp-label">Water Supply</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'electricity','var(--orange)','var(--orange-light)')" data-val="electricity">
+              <span class="itp-icon">⚡</span><span class="itp-label">Electricity</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'road_damage','var(--red)','var(--red-light)')" data-val="road_damage">
+              <span class="itp-icon">🚧</span><span class="itp-label">Road Damage</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'tree_fallen','var(--green)','var(--green-light)')" data-val="tree_fallen">
+              <span class="itp-icon">🌳</span><span class="itp-label">Fallen Tree</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'stray_animals','var(--amber)','var(--amber-light)')" data-val="stray_animals">
+              <span class="itp-icon">🐕</span><span class="itp-label">Stray Animals</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'encroachment','var(--purple)','var(--purple-light)')" data-val="encroachment">
+              <span class="itp-icon">🚫</span><span class="itp-label">Encroachment</span>
+            </div>
+            <div class="itp-btn" onclick="selectIssueType(this,'other','var(--muted)','var(--bg2)')" data-val="other">
+              <span class="itp-icon">📋</span><span class="itp-label">Other</span>
+            </div>
+          </div>
+          <input type="hidden" id="f-type" value="">
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="ptitle-icon">📍</span> Step 2 — Where is the problem?</div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">
+                📍 Location / Address
+                <span class="help-tip" data-tip="Type the road name or area where you saw the problem.">?</span>
+              </label>
+              <div class="form-hint">Example: "Main Road near SBI Bank, Sector 4"</div>
+              <div class="loc-row">
+                <input type="text" class="form-control" id="f-loc" placeholder="e.g. Main Road, Sector 4">
+                <button type="button" class="gps-btn" id="gps-btn" onclick="autoFillLocation()" title="Auto-detect my location">📍</button>
+              </div>
+              <input type="hidden" id="f-lat"><input type="hidden" id="f-lon">
+            </div>
+            <div class="form-group">
+              <label class="form-label">🏬 Nearby Landmark <span style="color:var(--muted);font-weight:600;font-size:11px">(optional)</span></label>
+              <div class="form-hint">Helps us find it faster</div>
+              <input type="text" class="form-control" id="f-landmark" placeholder="e.g. Near State Bank, opposite temple">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">🏘️ Your Ward / Area <span class="help-tip" data-tip="Select which ward or zone this problem is in.">?</span></label>
+              <div class="form-hint">Select your area from the list</div>
+              <select class="form-control" id="f-ward">
+                <option value="">👇 Tap to select your ward</option>
+                <option>Ward 1 – Hazratganj</option>
+                <option>Ward 2 – Civil Lines</option>
+                <option>Ward 3 – Gomti Nagar</option>
+                <option>Ward 4 – Aliganj</option>
+                <option>Ward 5 – Chowk</option>
+                <option>Ward 6 – Alambagh</option>
+                <option>Ward 7 – Rajajipuram</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">🔴 How Serious Is It? <span class="help-tip" data-tip="Low = minor issue. Medium = inconvenient. High = dangerous!">?</span></label>
+              <div class="form-hint">Choose the urgency level</div>
+              <div class="sev-row">
+                <button class="sev-btn" onclick="setSev(0)">🟢 Low</button>
+                <button class="sev-btn" onclick="setSev(1)">🟡 Medium</button>
+                <button class="sev-btn" onclick="setSev(2)">🔴 High!</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-title" style="margin-top:0.5rem"><span class="ptitle-icon">📝</span> Step 3 — Describe the problem</div>
+
+          <div class="form-group">
+            <label class="form-label">Describe what you see</label>
+            <div class="form-hint">The more you tell us, the faster we can fix it!</div>
+            <span class="char-counter" id="char-counter">0 / 500</span>
+            <textarea class="form-control" id="f-desc" maxlength="500" placeholder="Example: There is a big pothole near the school gate. Kids almost fell. It has been there for 2 weeks." oninput="updateCharCount(this)"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">📷 Add a Photo <span style="color:var(--muted);font-weight:600;font-size:11px">(optional but helpful!)</span></label>
+            <div class="form-hint">Take a live photo or upload from gallery — helps verify faster!</div>
+            <input type="file" id="photo-camera" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoSelect(this)">
+            <input type="file" id="photo-gallery" accept="image/*" multiple style="display:none" onchange="handlePhotoSelect(this)">
+            <div class="photo-upload-area" id="drop-zone"
+              ondragover="photoDragOver(event)"
+              ondragleave="photoDragLeave(event)"
+              ondrop="handlePhotoDrop(event)">
+              <div class="photo-upload-inner" id="photo-upload-inner">
+                <div class="photo-upload-icon">📷</div>
+                <div class="photo-upload-title">Add a Photo</div>
+                <div class="photo-upload-sub">Drag &amp; drop here, or choose below</div>
+                <div class="photo-btn-row">
+                  <button type="button" class="photo-action-btn cam" onclick="document.getElementById('photo-camera').click()">📸 Take Live Photo</button>
+                  <button type="button" class="photo-action-btn gal" onclick="document.getElementById('photo-gallery').click()">🖼️ Upload from Gallery</button>
+                </div>
+              </div>
+              <div class="photo-preview-grid" id="photo-preview-grid" style="display:none"></div>
+            </div>
+            <div class="photo-count-info" id="photo-count-info"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">📱 Your Phone / Email <span style="color:var(--muted);font-weight:600;font-size:11px">(optional)</span></label>
+            <div class="form-hint">We'll send you updates when your issue is fixed</div>
+            <input type="text" class="form-control" id="f-contact" placeholder="e.g. 9876543210 or your@email.com">
+          </div>
+
+          <div class="ai-verify">
+            <span style="font-size:26px;flex-shrink:0">🤖</span>
+            <div>
+              <strong>AI will double-check your report</strong> — Our system automatically verifies your report, checks for duplicate complaints nearby, and sends it to the right department. No manual effort needed!
+            </div>
+          </div>
+
+          <button class="submit-btn" onclick="submitReport()">
+            ✅ Submit My Report →
+          </button>
+        </div>
+      </div>
+
+      <div class="success-wrap" id="success-wrap">
+        <div class="success-ring">✓</div>
+        <div style="font-size:16px;font-weight:800;color:var(--text)">Your Report Was Submitted!</div>
+        <div class="ticket-id">#<span id="ticket-num">----</span></div>
+        <div style="font-size:14px;color:var(--muted);margin-top:10px;font-weight:600;line-height:1.6">
+          🤖 AI has checked your complaint and sent it to the right department.<br>
+          ⏱️ Average fix time: <strong style="color:var(--blue)">18 hours</strong><br>
+          📱 Save your ticket number to track status later!
+        </div>
+        <button class="back-btn" onclick="resetReport()">Report Another Problem</button>
+        &nbsp;
+        <button class="back-btn" onclick="goView('tracker',document.querySelectorAll('.nav-btn')[2])">Track My Issue →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ MY COMPLAINTS / TRACKER ═══════ -->
+  <div class="view" id="view-tracker">
+    <div class="view-title">🔍 My Reported Issues</div>
+    <div class="view-sub">Track all your complaints here. See what's being fixed and what's already resolved.</div>
+
+    <div class="tracker-filter">
+      <button class="filter-btn active" onclick="filterComplaints(this,'all')">📋 All Issues</button>
+      <button class="filter-btn" onclick="filterComplaints(this,'open')">⏳ Waiting</button>
+      <button class="filter-btn" onclick="filterComplaints(this,'active')">🔧 Being Fixed</button>
+      <button class="filter-btn" onclick="filterComplaints(this,'done')">✅ Resolved</button>
+    </div>
+
+    <div id="complaints-list">
+      <div class="complaint-card" data-status="active">
+        <div class="complaint-top">
+          <div>
+            <div class="complaint-title">💡 Street light not working — Civil Lines, near GPO</div>
+            <div class="complaint-meta">Ticket #4821 · Reported 3 days ago · Ward 2</div>
+          </div>
+          <span class="tag tag-active">🔧 Being Fixed</span>
+        </div>
+        <div class="complaint-timeline">
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Submitted</div></div>
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Verified</div></div>
+          <div class="tl-step"><div class="tl-dot active">●</div><div class="tl-label">Assigned</div></div>
+          <div class="tl-step"><div class="tl-dot">○</div><div class="tl-label">Work Order</div></div>
+          <div class="tl-step"><div class="tl-dot">○</div><div class="tl-label">Resolved</div></div>
+        </div>
+      </div>
+
+      <div class="complaint-card" data-status="done">
+        <div class="complaint-top">
+          <div>
+            <div class="complaint-title">🗑️ Garbage overflow — Chowk Area Market</div>
+            <div class="complaint-meta">Ticket #4712 · Reported 6 days ago · Ward 5</div>
+          </div>
+          <span class="tag tag-done">✅ Resolved</span>
+        </div>
+        <div class="complaint-timeline">
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Submitted</div></div>
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Verified</div></div>
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Assigned</div></div>
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Work Order</div></div>
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Resolved ✓</div></div>
+        </div>
+      </div>
+
+      <div class="complaint-card" data-status="open">
+        <div class="complaint-top">
+          <div>
+            <div class="complaint-title">🌊 Water logging — Aliganj main road near metro</div>
+            <div class="complaint-meta">Ticket #4901 · Reported 1 day ago · Ward 4</div>
+          </div>
+          <span class="tag tag-open">⏳ Waiting</span>
+        </div>
+        <div class="complaint-timeline">
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Submitted</div></div>
+          <div class="tl-step"><div class="tl-dot active">●</div><div class="tl-label">Verifying</div></div>
+          <div class="tl-step"><div class="tl-dot">○</div><div class="tl-label">Assigned</div></div>
+          <div class="tl-step"><div class="tl-dot">○</div><div class="tl-label">Work Order</div></div>
+          <div class="tl-step"><div class="tl-dot">○</div><div class="tl-label">Resolved</div></div>
+        </div>
+      </div>
+
+      <div class="complaint-card" data-status="active">
+        <div class="complaint-top">
+          <div>
+            <div class="complaint-title">🚽 Sewage overflow — Hazratganj pedestrian path</div>
+            <div class="complaint-meta">Ticket #4863 · Reported 2 days ago · Zone A</div>
+          </div>
+          <span class="tag tag-active">🔧 Being Fixed</span>
+        </div>
+        <div class="complaint-timeline">
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Submitted</div></div>
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Verified</div></div>
+          <div class="tl-step"><div class="tl-dot done">✓</div><div class="tl-label">Assigned</div></div>
+          <div class="tl-step"><div class="tl-dot active">●</div><div class="tl-label">Work Order</div></div>
+          <div class="tl-step"><div class="tl-dot">○</div><div class="tl-label">Resolved</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:1.2rem;padding:14px 16px;background:var(--blue-light);border-radius:var(--radius);border:1.5px solid rgba(37,99,235,0.2);font-size:13px;color:var(--text2);font-weight:600">
+      💡 <strong style="color:var(--blue)">Tip:</strong> Have a new problem? Tap the <strong>"Report"</strong> button above to submit it in 2 minutes!
+    </div>
+  </div>
+
+  <!-- ═══════ PROJECTS ═══════ -->
+  <div class="view" id="view-projects">
+    <div class="proj-header">
+      <div>
+        <div class="view-title">🏗️ City Projects</div>
+        <div class="view-sub">See what development works are happening in your city and how much has been completed.</div>
+      </div>
+      <div class="budget-pill">💰 Total Budget: ₹ 2,480 Crore</div>
+    </div>
+
+    <div class="proj-card" style="--pc:var(--red)">
+      <div class="proj-top">
+        <div>
+          <div class="proj-name">🛣️ Road Repair & Pothole Fixing — City-Wide</div>
+          <div class="proj-type">🚧 Roads · 1,240 km of roads being repaired</div>
+        </div>
+        <div class="proj-budget-wrap">
+          <div class="proj-amount">₹ 840Cr</div>
+          <div class="proj-amount-lbl">Budget</div>
+        </div>
+      </div>
+      <div class="proj-bar-wrap">
+        <div class="proj-bar-label"><span>How much is done?</span><span style="color:var(--green)">63%</span></div>
+        <div class="proj-bar"><div class="proj-fill" style="width:63%;background:var(--red)"></div></div>
+      </div>
+      <div class="proj-meta">📅 Deadline: Mar 2026 &nbsp;·&nbsp; 🏗 PWD &nbsp;·&nbsp; 782 km completed <button class="ar-btn">View on Map →</button></div>
+    </div>
+
+    <div class="proj-card" style="--pc:var(--blue)">
+      <div class="proj-top">
+        <div>
+          <div class="proj-name">💧 New Water Pipeline — Gomti Nagar Extension</div>
+          <div class="proj-type">💧 Water Supply · 85,000 homes to benefit</div>
+        </div>
+        <div class="proj-budget-wrap">
+          <div class="proj-amount">₹ 560Cr</div>
+          <div class="proj-amount-lbl">Budget</div>
+        </div>
+      </div>
+      <div class="proj-bar-wrap">
+        <div class="proj-bar-label"><span>How much is done?</span><span style="color:var(--blue)">41%</span></div>
+        <div class="proj-bar"><div class="proj-fill" style="width:41%;background:var(--blue)"></div></div>
+      </div>
+      <div class="proj-meta">📅 Deadline: Jun 2026 &nbsp;·&nbsp; 🏗 Jal Sansthan &nbsp;·&nbsp; 34 km pipe laid <button class="ar-btn">View on Map →</button></div>
+    </div>
+
+    <div class="proj-card" style="--pc:var(--amber)">
+      <div class="proj-top">
+        <div>
+          <div class="proj-name">💡 LED Street Light Replacement — City-Wide</div>
+          <div class="proj-type">💡 Street Lighting · 45,000 lights to be replaced</div>
+        </div>
+        <div class="proj-budget-wrap">
+          <div class="proj-amount">₹ 180Cr</div>
+          <div class="proj-amount-lbl">Budget</div>
+        </div>
+      </div>
+      <div class="proj-bar-wrap">
+        <div class="proj-bar-label"><span>How much is done?</span><span style="color:var(--amber)">78%</span></div>
+        <div class="proj-bar"><div class="proj-fill" style="width:78%;background:var(--amber)"></div></div>
+      </div>
+      <div class="proj-meta">📅 Deadline: Nov 2025 &nbsp;·&nbsp; 🏗 LESA &nbsp;·&nbsp; 35,100 lights replaced <button class="ar-btn">View on Map →</button></div>
+    </div>
+
+    <div class="proj-card" style="--pc:var(--teal)">
+      <div class="proj-top">
+        <div>
+          <div class="proj-name">🚽 Underground Sewage Network — Old City</div>
+          <div class="proj-type">🚽 Sewage · 32 wards to benefit</div>
+        </div>
+        <div class="proj-budget-wrap">
+          <div class="proj-amount">₹ 580Cr</div>
+          <div class="proj-amount-lbl">Budget</div>
+        </div>
+      </div>
+      <div class="proj-bar-wrap">
+        <div class="proj-bar-label"><span>How much is done?</span><span style="color:var(--teal)">29%</span></div>
+        <div class="proj-bar"><div class="proj-fill" style="width:29%;background:var(--teal)"></div></div>
+      </div>
+      <div class="proj-meta">📅 Deadline: Sep 2027 &nbsp;·&nbsp; 🏗 Jal Sansthan &nbsp;·&nbsp; 68 km pipeline laid <button class="ar-btn">View on Map →</button></div>
+    </div>
+
+    <div class="proj-card" style="--pc:var(--green)">
+      <div class="proj-top">
+        <div>
+          <div class="proj-name">💧 Smart Water Meters — City-Wide Installation</div>
+          <div class="proj-type">💧 Water Supply · 1.4 Lakh households</div>
+        </div>
+        <div class="proj-budget-wrap">
+          <div class="proj-amount">₹ 320Cr</div>
+          <div class="proj-amount-lbl">Budget</div>
+        </div>
+      </div>
+      <div class="proj-bar-wrap">
+        <div class="proj-bar-label"><span>How much is done?</span><span style="color:var(--green)">18%</span></div>
+        <div class="proj-bar"><div class="proj-fill" style="width:18%;background:var(--green)"></div></div>
+      </div>
+      <div class="proj-meta">📅 Deadline: Dec 2026 &nbsp;·&nbsp; 🏗 Jal Sansthan &nbsp;·&nbsp; 25,200 meters installed <button class="ar-btn">View on Map →</button></div>
+    </div>
+  </div>
+
+  <!-- ═══════ ALERTS ═══════ -->
+  <div class="view" id="view-alerts">
+    <div class="view-title">🔔 City Alerts & Notices</div>
+    <div class="view-sub">Important notices, scheduled work, and emergency alerts from civic departments.</div>
+
+    <div class="alerts-grid">
+      <div>
+        <div class="alert-card" style="--ac:var(--red)">
+          <div class="al-icon">🚨</div>
+          <div>
+            <div class="al-title">No Water Supply — Civil Lines & Hazratganj</div>
+            <div class="al-desc">Water will be off from 6 AM to 2 PM today due to pipeline maintenance. Please store water in advance.</div>
+            <div class="al-time">Today · 4:30 AM · Jal Sansthan <span class="dyn-city"></span></div>
+          </div>
+        </div>
+        <div class="alert-card" style="--ac:var(--amber)">
+          <div class="al-icon">⚡</div>
+          <div>
+            <div class="al-title">Planned Power Cut — Gomti Nagar Ext.</div>
+            <div class="al-desc">Power will be off from 10 AM to 4 PM tomorrow in sectors G-12, G-13, and G-14 for maintenance.</div>
+            <div class="al-time">Tomorrow · 10:00 AM · LESA <span class="dyn-city"></span></div>
+          </div>
+        </div>
+        <div class="alert-card" style="--ac:var(--cyan)">
+          <div class="al-icon">🌊</div>
+          <div>
+            <div class="al-title">Waterlogging Warning — Aliganj Junction</div>
+            <div class="al-desc">Heavy rain expected. Drains at Aliganj Junction are partially blocked. Avoid the area during rain.</div>
+            <div class="al-time">Today · 6:00 AM · Nagar Nigam</div>
+          </div>
+        </div>
+        <div class="alert-card" style="--ac:var(--orange)">
+          <div class="al-icon">🚧</div>
+          <div>
+            <div class="al-title">Road Closed — Shaheed Path Flyover</div>
+            <div class="al-desc">Flyover closed for repair. Use alternate route via Vikas Nagar. Will reopen in 15 days.</div>
+            <div class="al-time">Yesterday · <span class="dyn-city"></span> Traffic Police</div>
+          </div>
+        </div>
+        <div class="alert-card" style="--ac:var(--green)">
+          <div class="al-icon">✅</div>
+          <div>
+            <div class="al-title">Chowk Garbage Issue Fixed!</div>
+            <div class="al-desc">All 3 garbage collection points in Chowk market have been cleared. Daily pickup schedule is back to normal.</div>
+            <div class="al-time">Yesterday · Nagar Nigam Sanitation</div>
+          </div>
+        </div>
+        <div class="alert-card" style="--ac:var(--purple)">
+          <div class="al-icon">🐕</div>
+          <div>
+            <div class="al-title">Stray Dogs Alert — Rajajipuram Sector C</div>
+            <div class="al-desc">Multiple complaints about stray dogs in Rajajipuram C. Animal Husbandry dept notified. Vaccination drive coming.</div>
+            <div class="al-time">2 days ago · Animal Husbandry Dept.</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel" style="margin-bottom:14px">
+          <div class="panel-title"><span class="ptitle-icon">🌤️</span> Today's Weather Impact</div>
+          <div style="background:var(--cyan-light);border:1.5px solid rgba(8,145,178,0.2);border-radius:10px;padding:14px;margin-bottom:12px">
+            <div style="font-size:28px;font-weight:900;font-family:var(--font-head);color:var(--cyan)">32°C ☁️</div>
+            <div style="font-size:13px;color:var(--muted);margin-top:3px;font-weight:600"><span id="weather-city">Your City</span> · Partly Cloudy · 68% Humidity</div>
+            <div style="font-size:12px;color:var(--cyan);margin-top:8px;font-weight:800;background:white;padding:8px;border-radius:8px">⚠️ Heavy rain expected 3–7 PM today. Risk of waterlogging is HIGH!</div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label"><span>🌊 Drain Capacity Used</span><span style="color:var(--red)">78%</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="background:var(--red);width:78%"></div></div>
+          </div>
+          <div class="prog-item">
+            <div class="prog-label"><span>⚙️ Pump Stations Active</span><span style="color:var(--green)">6 of 8</span></div>
+            <div class="prog-bar"><div class="prog-fill" style="background:var(--green);width:75%"></div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="ptitle-icon">🔔</span> Get Alerts on Your Phone</div>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:14px;font-weight:600">Enter your details to get WhatsApp/SMS alerts for important notices in your area.</div>
+          <div class="form-group">
+            <label class="form-label">🏘️ Your Ward</label>
+            <select class="form-control" id="alert-ward">
+              <option>All Wards</option>
+              <option>Ward 1 – Hazratganj</option>
+              <option>Ward 2 – Civil Lines</option>
+              <option>Ward 3 – Gomti Nagar</option>
+              <option>Ward 4 – Aliganj</option>
+              <option>Ward 5 – Chowk</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">📱 Phone Number or Email</label>
+            <input type="text" class="form-control" placeholder="e.g. 9876543210">
+          </div>
+          <button class="submit-btn" onclick="subscribeAlerts()">🔔 Subscribe to Alerts</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ HELPLINES ═══════ -->
+  <div class="view" id="view-helplines">
+    <div class="view-title">📞 Emergency Helplines</div>
+    <div class="view-sub">Important numbers for <span id="helplines-city">your city</span>. <strong>Tap any card to call immediately.</strong></div>
+
+    <div style="background:var(--red-light);border:2px solid rgba(220,38,38,0.3);border-radius:var(--radius);padding:14px 16px;margin-bottom:1.4rem">
+      <div style="font-size:15px;font-weight:900;color:var(--red)">🚨 Emergency? Call 112 right now!</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:4px;font-weight:600">112 is India's unified emergency number for Police, Fire & Ambulance.</div>
+      <button onclick="fakeCall('112')" style="margin-top:10px;padding:12px 24px;background:var(--red);color:white;border:none;border-radius:10px;font-size:15px;font-weight:800;cursor:pointer;width:100%">
+        📞 Call 112 — EMERGENCY
+      </button>
+    </div>
+
+    <div class="helplines-grid">
+      <div>
+        <div class="panel" style="margin-bottom:14px">
+          <div class="panel-title"><span class="ptitle-icon">🚨</span> Emergency Services</div>
+          <div class="helpline-grid">
+            <div class="helpline-card" onclick="fakeCall('112')">
+              <div class="hl-icon" style="background:var(--red-light)">🚨</div>
+              <div><div class="hl-name">Emergency</div><div class="hl-num">112</div><div class="hl-tap">Tap to call</div></div>
+            </div>
+            <div class="helpline-card" onclick="fakeCall('101')">
+              <div class="hl-icon" style="background:var(--orange-light)">🔥</div>
+              <div><div class="hl-name">Fire Service</div><div class="hl-num">101</div><div class="hl-tap">Tap to call</div></div>
+            </div>
+            <div class="helpline-card" onclick="fakeCall('102')">
+              <div class="hl-icon" style="background:var(--red-light)">🚑</div>
+              <div><div class="hl-name">Ambulance</div><div class="hl-num">102</div><div class="hl-tap">Tap to call</div></div>
+            </div>
+            <div class="helpline-card" onclick="fakeCall('100')">
+              <div class="hl-icon" style="background:var(--blue-light)">👮</div>
+              <div><div class="hl-name">Police</div><div class="hl-num">100</div><div class="hl-tap">Tap to call</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="ptitle-icon">🏛️</span> Civic Services</div>
+          <div class="helpline-grid">
+            <div class="helpline-card" onclick="fakeCall('1800-180-5555')">
+              <div class="hl-icon" style="background:var(--blue-light)">🏛️</div>
+              <div><div class="hl-name">Nagar Nigam</div><div class="hl-num" style="font-size:13px">1800-180-5555</div><div class="hl-tap">Tap to call</div></div>
+            </div>
+            <div class="helpline-card" onclick="fakeCall('1916')">
+              <div class="hl-icon" style="background:var(--cyan-light)">💧</div>
+              <div><div class="hl-name">Jal Sansthan</div><div class="hl-num">1916</div><div class="hl-tap">Water issues</div></div>
+            </div>
+            <div class="helpline-card" onclick="fakeCall('1912')">
+              <div class="hl-icon" style="background:var(--amber-light)">⚡</div>
+              <div><div class="hl-name">LESA / Power</div><div class="hl-num">1912</div><div class="hl-tap">Power outages</div></div>
+            </div>
+            <div class="helpline-card" onclick="fakeCall('1533')">
+              <div class="hl-icon" style="background:var(--green-light)">🌳</div>
+              <div><div class="hl-name">Tree Issues</div><div class="hl-num">1533</div><div class="hl-tap">Fallen trees</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel" style="margin-bottom:14px">
+          <div class="panel-title"><span class="ptitle-icon">💬</span> Report via WhatsApp</div>
+          <div style="text-align:center;padding:1.5rem 1rem">
+            <div style="font-size:56px;margin-bottom:10px">💬</div>
+            <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:6px">Report on WhatsApp!</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;font-weight:600">Can't use the app? Simply send a WhatsApp message with your problem and location.</div>
+            <button onclick="fakeWA()" style="padding:14px 24px;background:#25d366;color:white;border:none;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;width:100%">
+              💬 WhatsApp: +91 98765 43210
+            </button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span class="ptitle-icon">📍</span> District Offices</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="helpline-card" onclick="fakeCall('0522-2237573')">
+              <div class="hl-icon" style="background:var(--purple-light)">🏢</div>
+              <div><div class="hl-name">District Collector</div><div class="hl-num" style="font-size:13px">0522-2237573</div></div>
+            </div>
+            <div class="helpline-card" onclick="fakeCall('0522-2304168')">
+              <div class="hl-icon" style="background:var(--teal-light)">🏛️</div>
+              <div><div class="hl-name">Municipal Corporation</div><div class="hl-num" style="font-size:13px">0522-2304168</div></div>
+            </div>
+            <div class="helpline-card" onclick="fakeCall('0522-2239545')">
+              <div class="hl-icon" style="background:var(--orange-light)">🚦</div>
+              <div><div class="hl-name">Traffic Police</div><div class="hl-num" style="font-size:13px">0522-2239545</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer style="text-align:center;padding:16px;font-size:12px;color:var(--muted2);font-weight:600;border-top:1.5px solid var(--border);background:var(--card2);margin-top:auto">
+    🏙️ CivicAR &nbsp;·&nbsp; Your City · Your Voice · Your Rights &nbsp;·&nbsp;
+    <span style="color:var(--green)">●</span> System Live &nbsp;·&nbsp;
+    Emergency: <a href="tel:112" style="color:var(--blue);font-weight:700;text-decoration:none">112</a>
+  </footer>
+</div><!-- /app -->
+
+<script>
+let selectedIssueType = '';
+let severity = null;
+
+/* ─── VIEW SWITCHING ─── */
+function goView(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+/* ─── PROGRESS ANIMATION ─── */
+function animateProgress() {
+  document.querySelectorAll('.prog-fill[data-target]').forEach(el => {
+    setTimeout(() => { el.style.width = el.dataset.target + '%'; }, 100);
+  });
+}
+setTimeout(animateProgress, 400);
+
+/* ─── STAT COUNTER ─── */
+function countUp(id, target, suffix='') {
+  const el = document.getElementById(id);
+  if(!el) return;
+  let cur = 0;
+  const step = Math.ceil(target / 40);
+  const timer = setInterval(() => {
+    cur = Math.min(cur + step, target);
+    el.innerHTML = cur + suffix;
+    if (cur >= target) clearInterval(timer);
+  }, 30);
+}
+setTimeout(() => {
+  countUp('s1', 204);
+  countUp('s2', 118);
+  countUp('s3', 347);
+  countUp('s4', 18);
+  countUp('ai-count', 247);
+}, 300);
+
+/* ─── ISSUE TYPE SELECTION ─── */
+function selectIssueType(el, val, color, bg) {
+  document.querySelectorAll('.itp-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.style.removeProperty('--itp-color');
+    b.style.removeProperty('--itp-bg');
+  });
+  el.classList.add('selected');
+  el.style.setProperty('--itp-color', color);
+  el.style.setProperty('--itp-bg', bg);
+  selectedIssueType = val;
+  document.getElementById('f-type').value = val;
+  // Update step indicator
+  document.getElementById('step1').classList.remove('active');
+  document.getElementById('step1').classList.add('done');
+  document.getElementById('step2').classList.add('active');
+  showToast('✅ Selected: ' + el.querySelector('.itp-label').textContent);
+}
+
+/* ─── SEVERITY ─── */
+function setSev(level) {
+  const btns = document.querySelectorAll('.sev-btn');
+  btns.forEach(b => { b.className = 'sev-btn'; });
+  severity = level;
+  const classes = ['sev-low','sev-med','sev-high'];
+  const labels = ['🟢 Low — Minor inconvenience','🟡 Medium — Needs attention soon','🔴 High — Dangerous / Urgent!'];
+  btns[level].className = 'sev-btn ' + classes[level];
+  showToast(labels[level]);
+}
+
+/* ─── PHOTO UPLOAD ─── */
+var attachedPhotos = [];
+
+function photoDragOver(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.add('drag-over');
+}
+function photoDragLeave(e) {
+  document.getElementById('drop-zone').classList.remove('drag-over');
+}
+function handlePhotoDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  var files = Array.prototype.slice.call(e.dataTransfer.files).filter(function(f){ return f.type.indexOf('image/') === 0; });
+  if (!files.length) { showToast('Please drop image files only', 2500); return; }
+  addPhotoFiles(files);
+}
+function handlePhotoSelect(input) {
+  var files = Array.prototype.slice.call(input.files || []);
+  if (!files.length) return;
+  addPhotoFiles(files);
+  input.value = '';
+}
+function addPhotoFiles(files) {
+  files.forEach(function(file) {
+    if (attachedPhotos.length >= 5) { showToast('Max 5 photos allowed', 2500); return; }
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      attachedPhotos.push({ name: file.name, dataUrl: e.target.result });
+      renderPhotoPreviews();
+      showToast('Photo added: ' + file.name.substring(0, 22), 2000);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+function removePhoto(idx) {
+  attachedPhotos.splice(idx, 1);
+  renderPhotoPreviews();
+  showToast('Photo removed', 1800);
+}
+function renderPhotoPreviews() {
+  var grid = document.getElementById('photo-preview-grid');
+  var inner = document.getElementById('photo-upload-inner');
+  var dz = document.getElementById('drop-zone');
+  var info = document.getElementById('photo-count-info');
+  grid.innerHTML = '';
+  if (attachedPhotos.length > 0) {
+    dz.classList.add('has-photos');
+    inner.style.display = 'none';
+    grid.style.display = '';
+    info.style.display = 'block';
+    info.innerHTML = '<strong>' + attachedPhotos.length + ' photo' + (attachedPhotos.length > 1 ? 's' : '') + ' attached</strong> — drag more or click Add More below';
+    for (var i = 0; i < attachedPhotos.length; i++) {
+      (function(idx) {
+        var item = document.createElement('div');
+        item.className = 'photo-preview-item';
+        var img = document.createElement('img');
+        img.src = attachedPhotos[idx].dataUrl;
+        img.alt = 'Photo ' + (idx + 1);
+        img.onclick = function() { viewPhoto(idx); };
+        var rmBtn = document.createElement('button');
+        rmBtn.className = 'photo-remove-btn';
+        rmBtn.innerHTML = '&#x2715;';
+        rmBtn.title = 'Remove';
+        rmBtn.type = 'button';
+        rmBtn.onclick = function(e) { e.stopPropagation(); removePhoto(idx); };
+        item.appendChild(img);
+        item.appendChild(rmBtn);
+        grid.appendChild(item);
+      })(i);
+    }
+    if (attachedPhotos.length < 5) {
+      var addMore = document.createElement('div');
+      addMore.className = 'photo-add-more';
+      addMore.innerHTML = '<span class="photo-add-more-icon">+</span>Add More';
+      addMore.onclick = function() { document.getElementById('photo-gallery').click(); };
+      grid.appendChild(addMore);
+    }
+  } else {
+    dz.classList.remove('has-photos');
+    inner.style.display = '';
+    grid.style.display = 'none';
+    info.style.display = 'none';
+  }
+}
+function viewPhoto(idx) {
+  var photo = attachedPhotos[idx];
+  if (!photo) return;
+  var overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  overlay.innerHTML = '<div style="position:relative;max-width:92vw"><img src="' + photo.dataUrl + '" style="max-width:100%;max-height:82vh;border-radius:12px;display:block"><button type="button" onclick="this.parentElement.parentElement.remove()" style="position:absolute;top:-14px;right:-14px;width:32px;height:32px;border-radius:50%;background:white;border:none;font-size:16px;cursor:pointer;font-weight:800">x</button></div>';
+  overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+  document.body.appendChild(overlay);
+}
+function resetPhotoState() {
+  attachedPhotos = [];
+  renderPhotoPreviews();
+}
+
+/* ─── CHAR COUNTER ─── */
+function updateCharCount(ta) {
+  var counter = document.getElementById('char-counter');
+  var len = ta.value.length;
+  counter.textContent = len + ' / 500';
+  if (len > 400) { counter.classList.add('char-warn'); } else { counter.classList.remove('char-warn'); }
+}
+
+/* ─── GPS LOCATION ─── */
+function autoFillLocation() {
+  var btn = document.getElementById('gps-btn');
+  btn.textContent = '⏳';
+  btn.disabled = true;
+  if (!navigator.geolocation) {
+    showToast('Location not supported on this device', 3000);
+    btn.textContent = '📍'; btn.disabled = false; return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude + '&zoom=16&addressdetails=1', { headers: { 'Accept-Language': 'en' } })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var addr = data.address || {};
+          var parts = [addr.road || addr.pedestrian, addr.suburb || addr.neighbourhood, addr.city_district || addr.county, addr.city || addr.town].filter(Boolean);
+          document.getElementById('f-loc').value = parts.join(', ') || (data.display_name || '').split(',').slice(0,3).join(',');
+          btn.textContent = '✅'; btn.disabled = false;
+          showToast('Location detected!', 2500);
+          setTimeout(function() { btn.textContent = '📍'; }, 3000);
+        }).catch(function() {
+          btn.textContent = '📍'; btn.disabled = false;
+          showToast('Could not read address. Type manually.', 3000);
+        });
+    },
+    function() {
+      btn.textContent = '📍'; btn.disabled = false;
+      showToast('Location access denied. Type address manually.', 3000);
+    },
+    { timeout: 10000, enableHighAccuracy: true }
+  );
+}
+
+/* ─── TOAST ─── */
+function showToast(msg, duration=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+/* ─── SUBMIT ─── */
+async function submitReport() {
+  const type = document.getElementById('f-type').value;
+  const loc = document.getElementById('f-loc').value.trim();
+  if (!type) { 
+    showToast('⚠️ Please select a problem type first!', 3000); 
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    return; 
+  }
+  if (!loc) { 
+    showToast('⚠️ Please enter the location of the problem!', 3000); 
+    return; 
+  }
+  const fb = document.getElementById('form-body');
+  fb.style.opacity = '0.5';
+  fb.style.pointerEvents = 'none';
+  showToast('⏳ Submitting your report...', 2000);
+
+  try {
+    const payload = {
+      issue_type: type,
+      location: loc,
+      landmark: document.getElementById('f-landmark').value.trim(),
+      description: document.getElementById('f-desc').value.trim(),
+      severity: severity !== null ? severity : 1,
+      contact: document.getElementById('f-contact').value.trim(),
+      photos: attachedPhotos.map(p => p.name)
+    };
+
+    const response = await fetch('/api/complaints', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await response.json();
+
+    if (data.success) {
+      fb.style.display = 'none';
+      document.getElementById('ticket-num').textContent = data.ticket_num;
+      document.getElementById('success-wrap').style.display = 'block';
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    } else {
+      throw new Error(data.error || 'Submission failed');
+    }
+  } catch (err) {
+    fb.style.opacity = '1';
+    fb.style.pointerEvents = '';
+    showToast('❌ Failed to submit: ' + (err.message || 'Please try again'), 4000);
+  }
+}
+
+function resetReport() {
+  document.getElementById('f-type').value = '';
+  document.getElementById('f-loc').value = '';
+  document.getElementById('f-landmark').value = '';
+  document.getElementById('f-desc').value = '';
+  document.getElementById('f-contact').value = '';
+  document.querySelectorAll('.sev-btn').forEach(b => b.className = 'sev-btn');
+  document.querySelectorAll('.itp-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.style.removeProperty('--itp-color');
+    b.style.removeProperty('--itp-bg');
+  });
+  resetPhotoState();
+  selectedIssueType = '';
+  severity = null;
+  const fb = document.getElementById('form-body');
+  fb.style.opacity = '1';
+  fb.style.pointerEvents = '';
+  fb.style.display = 'block';
+  document.getElementById('success-wrap').style.display = 'none';
+  // Reset steps
+  document.querySelectorAll('.step-item').forEach((s,i) => {
+    s.classList.remove('active','done');
+    if(i===0) s.classList.add('active');
+  });
+}
+
+/* ─── TRACKER FILTER ─── */
+function filterComplaints(btn, status) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.complaint-card').forEach(c => {
+    c.style.display = (status === 'all' || c.dataset.status === status) ? '' : 'none';
+  });
+}
+
+/* ─── ALERTS SUBSCRIBE ─── */
+function subscribeAlerts() {
+  showToast('🔔 Subscribed! You will receive alerts on your phone.', 3000);
+}
+
+/* ─── HELPLINES ─── */
+function fakeCall(num) {
+  var clean = num.replace(/[^0-9+]/g, '');
+  if (/Mobi|Android|iPhone/i.test(navigator.userAgent)) {
+    window.location.href = 'tel:' + clean;
+  } else {
+    showToast('On mobile this will call ' + num, 3000);
+  }
+}
+function fakeWA() {
+  var number = '919876543210'; // WhatsApp number: +91 98765 43210
+  var msg = encodeURIComponent('Hello CivicAR! 🏙️ I want to report a civic issue in my area. Please help me.');
+  window.open('https://wa.me/' + number + '?text=' + msg, '_blank');
+}
+
+/* ─── LIVE FEED TICKER ─── */
+const feedItems = [
+  { icon: '🕳️', bg: 'var(--red-light)', title: 'Pothole — Mahanagar crossing', tag: 'tag-open', tagText: 'Waiting', meta: 'New report · just now · Sector 3' },
+  { icon: '💡', bg: 'var(--amber-light)', title: 'Street light flickering — Alambagh main', tag: 'tag-active', tagText: 'Being Fixed', meta: 'AI verified · 1h ago · Ward 6' },
+  { icon: '💧', bg: 'var(--blue-light)', title: 'No water supply — Rajajipuram B block', tag: 'tag-urgent', tagText: 'Urgent!', meta: '3 reports merged · 30min ago' },
+  { icon: '🚽', bg: 'var(--teal-light)', title: 'Sewage smell — Indira Nagar', tag: 'tag-open', tagText: 'Waiting', meta: 'New report · 45min ago · Ward 3' },
+  { icon: '⚡', bg: 'var(--orange-light)', title: 'Power cut — Gomti Nagar Ext.', tag: 'tag-active', tagText: 'Being Fixed', meta: 'AI verified · 1h ago · Sector 6' },
+];
+let feedIdx = 0;
+setInterval(() => {
+  if (!document.getElementById('view-dashboard').classList.contains('active')) return;
+  const feed = document.getElementById('live-feed');
+  const first = feed.firstElementChild;
+  if (first) {
+    first.style.opacity = '0';
+    first.style.transform = 'translateX(-10px)';
+    first.style.transition = 'all 0.3s ease';
+    setTimeout(() => {
+      first.remove();
+      const item = feedItems[feedIdx % feedItems.length];
+      feedIdx++;
+      const el = document.createElement('div');
+      el.className = 'g-item';
+      el.style.opacity = '0';
+      el.style.transform = 'translateX(10px)';
+      el.innerHTML = `<div class="g-icon" style="background:${item.bg}">${item.icon}</div><div><div class="g-title">${item.title} <span class="tag ${item.tag}">${item.tagText}</span></div><div class="g-meta">${item.meta}</div></div>`;
+      feed.appendChild(el);
+      requestAnimationFrame(() => {
+        el.style.transition = 'all 0.4s ease';
+        el.style.opacity = '1';
+        el.style.transform = 'translateX(0)';
+      });
+    }, 300);
+  }
+}, 4000);
+
+/* ─── CHATBOT ─── */
+const CHAT_SYSTEM_PROMPT = `You are CivicAR Assistant, a friendly and knowledgeable AI helper for the CivicAR civic issue reporting platform. 
+
+CivicAR helps citizens of Indian cities report and track civic problems like potholes, broken streetlights, water supply issues, sewage problems, garbage overflow, and electricity cuts.
+
+Your role:
+- Help users understand how to report civic issues (go to "Report" tab, choose issue type, add location, submit)
+- Explain the complaint tracking system (ticket numbers, status updates in "My Issues" tab)
+- Give information about ongoing city projects (visible in "Projects" tab)
+- Share relevant emergency helpline numbers (Police: 100, Fire: 101, Ambulance: 108, Water: 1916, Electricity: 1912)
+- Help users compose better complaint descriptions
+- Provide tips on civic rights and responsibilities in India
+- Answer questions about how the AI verification and routing system works
+- Encourage civic participation
+
+Be warm, helpful, concise and use occasional relevant emojis. Keep responses under 150 words unless a detailed explanation is truly needed. If someone wants to report an issue, guide them to use the Report tab rather than doing it through chat.`;
+
+let chatHistory = [];
+let chatOpen = false;
+let chatInitialized = false;
+
+function toggleChat() {
+  chatOpen = !chatOpen;
+  const win = document.getElementById('chatbot-window');
+  const fab = document.getElementById('chatbot-fab');
+  if (chatOpen) {
+    win.classList.add('open');
+    fab.textContent = '✕';
+    if (!chatInitialized) {
+      chatInitialized = true;
+      addBotMessage("👋 Hi! I'm the **CivicAR Assistant**. I can help you:\n\n• Report civic issues (potholes, lights, water…)\n• Track your complaints\n• Find helpline numbers\n• Understand your civic rights\n\nHow can I help you today?");
+      setQuickReplies(['How do I report an issue?', 'Check complaint status', 'Emergency helplines', 'How does AI routing work?']);
+    }
+    setTimeout(() => document.getElementById('chat-input').focus(), 300);
+  } else {
+    win.classList.remove('open');
+    fab.textContent = '🤖';
+  }
+}
+
+function addBotMessage(text) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot';
+  div.innerHTML = `<div class="msg-avatar">🏙️</div><div class="msg-bubble">${formatChatText(text)}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addUserMessage(text) {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg user';
+  div.innerHTML = `<div class="msg-bubble">${escapeHtml(text)}</div><div class="msg-avatar">👤</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot'; div.id = 'typing-indicator';
+  div.innerHTML = `<div class="msg-avatar">🏙️</div><div class="msg-bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+function setQuickReplies(replies) {
+  const qr = document.getElementById('quick-replies');
+  qr.innerHTML = '';
+  replies.forEach(r => {
+    const btn = document.createElement('button');
+    btn.className = 'qr-btn';
+    btn.textContent = r;
+    btn.onclick = () => { sendMessage(r); };
+    qr.appendChild(btn);
+  });
+}
+
+function formatChatText(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/\n/g, '<br>')
+    .replace(/•/g, '•');
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function autoResizeInput(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 80) + 'px';
+}
+
+function chatKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
+}
+
+async function sendChatMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = 'auto';
+  sendMessage(text);
+}
+
+async function sendMessage(text) {
+  document.getElementById('quick-replies').innerHTML = '';
+  addUserMessage(text);
+  chatHistory.push({ role: 'user', content: text });
+  
+  const sendBtn = document.getElementById('chat-send');
+  sendBtn.disabled = true;
+  document.getElementById('chat-input').disabled = true;
+  showTyping();
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system: CHAT_SYSTEM_PROMPT,
+        messages: chatHistory
+      })
+    });
+
+    const data = await response.json();
+    const reply = (data.content && data.content[0] && data.content[0].text) 
+      ? data.content[0].text 
+      : "Sorry, I couldn't process that. Please try again! 🙏";
+
+    chatHistory.push({ role: 'assistant', content: reply });
+    removeTyping();
+    addBotMessage(reply);
+
+    // Contextual quick replies
+    const low = text.toLowerCase();
+    if (low.includes('report') || low.includes('pothole') || low.includes('light') || low.includes('water') || low.includes('garbage')) {
+      setQuickReplies(['Open Report form', 'Track my complaint', 'What info is needed?']);
+    } else if (low.includes('status') || low.includes('track') || low.includes('complaint')) {
+      setQuickReplies(['How long does it take?', 'Escalate my issue', 'Contact helpline']);
+    } else if (low.includes('helpline') || low.includes('emergency') || low.includes('number')) {
+      setQuickReplies(['Police helpline', 'Water board number', 'Electricity board']);
+    } else {
+      setQuickReplies(['Report an issue', 'Emergency helplines', 'How does it work?']);
+    }
+
+  } catch (err) {
+    removeTyping();
+    addBotMessage("⚠️ I'm having trouble connecting right now. Please try again in a moment, or use the WhatsApp button to reach us directly!");
+    setQuickReplies(['Try again', 'Emergency helplines']);
+  }
+
+  sendBtn.disabled = false;
+  document.getElementById('chat-input').disabled = false;
+  document.getElementById('chat-input').focus();
+}
+
+// Quick reply shortcuts that navigate the app
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('qr-btn')) {
+    const text = e.target.textContent;
+    if (text === 'Open Report form') {
+      toggleChat();
+      goView('report', document.querySelectorAll('.nav-btn')[1]);
+    }
+  }
+});
+
+/* ─── GEOLOCATION ─── */
+(function initGeolocation() {
+  const FALLBACK_CITY = 'Your City';
+  function applyCity(city, state, lat, lon) {
+    const cityShort = city || FALLBACK_CITY;
+    const stateShort = state || '';
+    const cityTag = document.getElementById('city-tag');
+    if (cityTag) cityTag.textContent = '📍 ' + cityShort.toUpperCase() + (stateShort ? ', ' + stateShort : '');
+    const mapCityName = document.getElementById('map-city-name');
+    if (mapCityName) mapCityName.textContent = cityShort;
+    const weatherCity = document.getElementById('weather-city');
+    if (weatherCity) weatherCity.textContent = cityShort;
+    const helplinesCity = document.getElementById('helplines-city');
+    if (helplinesCity) helplinesCity.textContent = cityShort;
+    document.querySelectorAll('.dyn-city').forEach(el => { el.textContent = cityShort; });
+    const fLoc = document.getElementById('f-loc');
+    if (fLoc) fLoc.placeholder = 'e.g. Main Road, Sector 4, ' + cityShort;
+  }
+  function reverseGeocode(lat, lon) {
+    fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lon + '&zoom=10&addressdetails=1', { headers: { 'Accept-Language': 'en' } })
+      .then(r => r.json())
+      .then(data => {
+        const addr = data.address || {};
+        const city = addr.city || addr.town || addr.village || addr.county || '';
+        const state = addr.state || '';
+        applyCity(city, state, lat, lon);
+      })
+      .catch(() => applyCity(FALLBACK_CITY, '', lat, lon));
+  }
+  if ('geolocation' in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      pos => reverseGeocode(pos.coords.latitude, pos.coords.longitude),
+      () => applyCity(FALLBACK_CITY, '', null, null),
+      { timeout: 8000 }
+    );
+  } else {
+    applyCity(FALLBACK_CITY, '', null, null);
+  }
+})();
+</script>
+</body>
+</html>

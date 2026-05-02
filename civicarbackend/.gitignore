@@ -1,0 +1,5 @@
+node_modules/
+.env
+civicAR.db
+uploads/*
+!uploads/.gitkeep
